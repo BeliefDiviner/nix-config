@@ -12,6 +12,8 @@
     "flakes"
   ];
 
+  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "claude-code" ];
+
   networking.hostName = config.machineSpecific.hostName;
 
   security.polkit.enable = true;
@@ -47,6 +49,33 @@
   environment.extraInit = ''
     export NIX_LD_LIBRARY_PATH="/usr/lib/wsl/lib:$NIX_LD_LIBRARY_PATH"
   ''; # wsl/lib is in path, but not when using nix-ld
+
+  environment.etc."claude-code/managed-settings.json".text = builtins.toJSON {
+    disableRemoteControl = true;
+    disableClaudeAiConnectors = true;
+
+    permissions = {
+      disableBypassPermissionsMode = "disable";
+      deny = [
+        "Bash(sudo *)"
+        "Bash(wsl.exe *)"
+        "Edit(~/.claude/settings.json)"
+        "Edit(~/.claude/settings.local.json)"
+      ];
+    };
+
+    sandbox = {
+      enabled = true;
+      failIfUnavailable = true;
+      allowUnsandboxedCommands = false;
+      enableWeakerNestedSandbox = false;
+      enableWeakerNetworkIsolation = false;
+      network = {
+        allowAllUnixSockets = false;
+        allowLocalBinding = false;
+      };
+    };
+  };
 
   system.stateVersion = "25.05";
 }

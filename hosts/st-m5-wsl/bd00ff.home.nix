@@ -16,6 +16,7 @@
   fonts.fontconfig.enable = true;
   home.packages = [
     pkgs.font-awesome
+    pkgs.claude-code
   ];
 
   programs.fzf = {
