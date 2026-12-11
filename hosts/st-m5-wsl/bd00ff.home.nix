@@ -7,6 +7,7 @@
   ...
 }:
 {
+  imports = [ ./hermes.nix ];
 
   home = {
     username = osConfig.machineSpecific.userName;
@@ -16,6 +17,7 @@
   fonts.fontconfig.enable = true;
   home.packages = [
     pkgs.font-awesome
+    pkgs.claude-code
   ];
 
   programs.fzf = {
