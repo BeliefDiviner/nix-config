@@ -1,0 +1,216 @@
+{
+  config,
+  osConfig,
+  lib,
+  pkgs,
+  inputs,
+  ...
+}:
+let
+  # Secrets live in the 1Password vault "Hermes". On WSL the Windows CLI is
+  # used through interop, so the desktop app handles unlocking.
+  opCommand = if osConfig.machineSpecific.isWSL then "op.exe" else "op";
+
+  # Official plugins are subdirectories of one repo; extraPlugins expects
+  # plugin.yaml and __init__.py at the package root.
+  extractPlugin =
+    name:
+    pkgs.runCommand name { } ''
+      cp -r ${inputs.hermes-official-plugins}/${name} $out
+    '';
+
+  # Signs commits through a dedicated agent holding only the agent key. The
+  # bubblewrap backend unsets SSH_AUTH_SOCK, so the socket path is fixed here.
+  sshSign = pkgs.writeShellScript "hermes-ssh-sign" ''
+    SSH_AUTH_SOCK="/run/user/$(id -u)/hermes-signing/agent.sock" \
+      exec ${pkgs.openssh}/bin/ssh-keygen "$@"
+  '';
+
+  # Read-only fine-grained PAT, so fetch works and push is refused by GitHub.
+  gitCredential = pkgs.writeShellScript "hermes-git-credential" ''
+    [ "$1" = get ] || exit 0
+    echo username=x-access-token
+    echo "password=$HERMES_GITHUB_TOKEN"
+  '';
+
+  # Global git config for everything Hermes runs; includes the user's own.
+  gitConfig = pkgs.writeText "hermes-gitconfig" ''
+    [include]
+      path = ${config.home.homeDirectory}/.config/git/config
+    [gpg]
+      format = ssh
+    [gpg "ssh"]
+      program = ${sshSign}
+    [commit]
+      gpgsign = true
+    [url "https://github.com/"]
+      insteadOf = git@github.com:
+      insteadOf = git@github.com-personal:
+      insteadOf = ssh://git@github.com/
+    [credential "https://github.com"]
+      helper =
+      helper = ${gitCredential}
+  '';
+
+  # Loads secrets and the signing agent, then runs the command given.
+  hermesEnv = pkgs.writeShellApplication {
+    name = "hermes-env";
+    runtimeInputs = [
+      pkgs.openssh
+      pkgs.coreutils
+    ];
+    text = ''
+      op_read() { ${opCommand} read --no-newline "$1" | tr -d '\r'; }
+
+      OPENROUTER_API_KEY="$(op_read "op://Hermes/OpenRouter/credential")"
+      HERMES_GITHUB_TOKEN="$(op_read "op://Hermes/hermes-read-access/credential")"
+      export OPENROUTER_API_KEY HERMES_GITHUB_TOKEN
+
+      # One agent shared by concurrent sessions; the key expires after 12h.
+      dir="/run/user/$(id -u)/hermes-signing"
+      sock="$dir/agent.sock"
+      install -d -m 700 "$dir"
+      status=0
+      SSH_AUTH_SOCK="$sock" ssh-add -l >/dev/null 2>&1 || status=$?
+      if [ "$status" -eq 2 ]; then
+        rm -f "$sock"
+        ssh-agent -a "$sock" >/dev/null
+      fi
+      if [ "$status" -ne 0 ]; then
+        op_read "op://Hermes/hermes-commit-sign/private key?ssh-format=openssh" \
+          | SSH_AUTH_SOCK="$sock" ssh-add -q -t 43200 -
+      fi
+
+      export GIT_CONFIG_GLOBAL=${gitConfig}
+      export GIT_CONFIG_COUNT=1
+      export GIT_CONFIG_KEY_0=user.signingkey
+      GIT_CONFIG_VALUE_0="key::$(SSH_AUTH_SOCK="$sock" ssh-add -L | head -n 1)"
+      export GIT_CONFIG_VALUE_0
+
+      exec "$@"
+    '';
+  };
+
+  # Upstream package with every entry point routed through hermesEnv, so the
+  # CLI and ACP editors get the same environment.
+  hermesWrapped = pkgs.symlinkJoin {
+    name = "hermes-agent-wrapped";
+    paths = [ config.services.hermes-agent.package ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      for bin in hermes hermes-acp hermes-agent; do
+        [ -e "$out/bin/$bin" ] || continue
+        rm "$out/bin/$bin"
+        makeWrapper ${hermesEnv}/bin/hermes-env "$out/bin/$bin" \
+          --add-flags ${config.services.hermes-agent.package}/bin/$bin
+      done
+    '';
+  };
+
+  toolsets = [
+    "file"
+    "terminal"
+    "web"
+  ];
+in
+{
+  imports = [ inputs.hermes-agent.homeManagerModules.default ];
+
+  programs.hermes-agent = {
+    enable = true;
+    package = hermesWrapped;
+  };
+
+  services.hermes-agent = {
+    # Only writes config and plugins; no gateway or backend units.
+    enable = true;
+    gateway.enable = false;
+    backend.mode = "none";
+
+    extraPlugins = [
+      (extractPlugin "bubblewrap")
+      (extractPlugin "claude-subscription-directsdk")
+    ];
+
+    extraPackages = with pkgs; [
+      bubblewrap
+      util-linux # prlimit, used by the bubblewrap backend.
+      git
+      openssh
+      claude-code
+    ];
+
+    settings = {
+      model = {
+        provider = "claude-subscription-directsdk-experimental";
+        default = "sonnet";
+      };
+
+      inherit toolsets;
+      platform_toolsets = {
+        cli = toolsets;
+        acp = toolsets;
+      };
+      agent.disabled_toolsets = [
+        "code_execution"
+        "delegation"
+        "browser"
+        "memory"
+        "skills"
+        "cronjob"
+        "vision"
+        "image_gen"
+        "video_gen"
+        "tts"
+        "messaging"
+        "session_search"
+        "computer_use"
+        "kanban"
+      ];
+
+      worktree = true;
+      worktree_sync = true;
+
+      terminal = {
+        backend = "bubblewrap";
+        env_passthrough = [
+          "HERMES_GITHUB_TOKEN"
+          "GIT_CONFIG_GLOBAL"
+          "GIT_CONFIG_COUNT"
+          "GIT_CONFIG_KEY_0"
+          "GIT_CONFIG_VALUE_0"
+        ];
+      };
+
+      approvals = {
+        mode = "manual";
+        deny = [
+          "git push*"
+          "git remote*set-url*"
+          "git remote*add*"
+          "git config*"
+          "git credential*"
+          "gh *"
+        ];
+      };
+
+      # User-installed backends are opt-in; model providers load on their own.
+      plugins.enabled = [ "bubblewrap" ];
+
+      plugins.entries = {
+        bubblewrap.settings = {
+          profile = "network";
+          binds = [ { src = "\${XDG_RUNTIME_DIR}/hermes-signing"; } ];
+          hide = lib.optionals osConfig.machineSpecific.isWSL [
+            "/mnt"
+            "/run/WSL"
+          ];
+        };
+        claude-subscription-directsdk-experimental.settings = {
+          # Separate login from the interactive Claude Code.
+          claude_config_dir = "${config.home.homeDirectory}/.hermes/claude";
+        };
+      };
+    };
+  };
+}

@@ -7,6 +7,7 @@
   ...
 }:
 {
+  imports = [ ./hermes.nix ];
 
   home = {
     username = osConfig.machineSpecific.userName;

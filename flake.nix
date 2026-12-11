@@ -8,6 +8,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     git-hooks.url = "github:cachix/git-hooks.nix";
+    hermes-agent.url = "github:NousResearch/hermes-agent";
+    hermes-official-plugins = {
+      url = "github:NousResearch/hermes-official-plugins";
+      flake = false;
+    };
   };
 
   outputs =
@@ -43,6 +48,7 @@
                 ./hosts/${machineSpecific.hostName}/${machineSpecific.userName}.home.nix
               );
               home-manager.backupFileExtension = "old";
+              home-manager.extraSpecialArgs = { inherit inputs; };
             }
             (
               { lib, ... }:
