@@ -11,6 +11,55 @@ let
   # used through interop, so the desktop app handles unlocking.
   opCommand = if osConfig.machineSpecific.isWSL then "op.exe" else "op";
 
+  # The upstream package has no patch hook, so it is rebuilt from a patched
+  # copy of the flake source with the flake's own nixpkgs (import from
+  # derivation). Drop this once the fix is in a release.
+  hermesPkgs = inputs.hermes-agent.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+  hermesSrc = hermesPkgs.applyPatches {
+    name = "hermes-agent-source";
+    src = inputs.hermes-agent;
+    patches = [
+      # Provider plugins from the read-only Nix store fail to stage (EACCES).
+      # https://github.com/NousResearch/hermes-agent/issues/158800
+      # https://github.com/NousResearch/hermes-agent/pull/160409
+      (hermesPkgs.fetchpatch {
+        url = "https://github.com/NousResearch/hermes-agent/commit/f86f44f16b03a81e01cdc20ff236cc78ceb53fc0.patch";
+        hash = "sha256-JSAwvLSOw94YQpxlZ9RNP0VRN6OqNjcNExtIsI8awIs=";
+        excludes = [ "tests/*" ];
+      })
+    ];
+  };
+  # Mirrors `minimal` and `full` in nix/packages.nix of the pinned tag.
+  hermesPackage = hermesPkgs.callPackage "${hermesSrc}/nix/hermes-agent.nix" {
+    inherit (inputs.hermes-agent.inputs) uv2nix pyproject-nix pyproject-build-systems;
+    pmPackages = lib.filterAttrs (_: lib.isDerivation) (
+      hermesPkgs.callPackage "${hermesSrc}/nix/pm-packages.nix" { }
+    );
+    inherit (inputs.hermes-agent) rev lastModified;
+    # Nix builds otherwise report 0.0.0, which plugins reject; must match
+    # the tag in flake.nix. https://github.com/NousResearch/hermes-agent/issues/144616
+    version = "1.0.2";
+    defaultDependencyGroups = [
+      "anthropic"
+      "azure-identity"
+      "bedrock"
+      "daytona"
+      "edge-tts"
+      "exa"
+      "fal"
+      "feishu"
+      "firecrawl"
+      "messaging"
+      "modal"
+      "parallel-web"
+      "tts-premium"
+      "vercel"
+      "voice"
+      "matrix"
+      "matrix-e2ee"
+    ];
+  };
+
   # Official plugins are subdirectories of one repo; extraPlugins expects
   # plugin.yaml and __init__.py at the package root.
   extractPlugin =
@@ -126,6 +175,8 @@ in
     enable = true;
     gateway.enable = false;
     backend.mode = "none";
+
+    package = hermesPackage;
 
     extraPlugins = [
       (extractPlugin "bubblewrap")

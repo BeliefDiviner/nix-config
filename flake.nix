@@ -8,7 +8,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     git-hooks.url = "github:cachix/git-hooks.nix";
-    hermes-agent.url = "github:NousResearch/hermes-agent";
+    # Pinned to a release: Nix builds report version 0.0.0, so hermes.nix
+    # overrides the version and it must match this tag.
+    # https://github.com/NousResearch/hermes-agent/issues/144616
+    hermes-agent.url = "github:NousResearch/hermes-agent/v1.0.2";
     hermes-official-plugins = {
       url = "github:NousResearch/hermes-official-plugins";
       flake = false;
