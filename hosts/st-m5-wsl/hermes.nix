@@ -27,6 +27,10 @@ let
         hash = "sha256-JSAwvLSOw94YQpxlZ9RNP0VRN6OqNjcNExtIsI8awIs=";
         excludes = [ "tests/*" ];
       })
+      # The gateway hands a session the client's launch dir or worktree only
+      # for the local and docker backends, so the bubblewrap backend fell back
+      # to the gateway's own cwd (the package's site-packages).
+      ./patches/hermes-host-plugin-cwd.patch
     ];
   };
   # Mirrors `minimal` and `full` in nix/packages.nix of the pinned tag.
@@ -153,19 +157,9 @@ let
       GIT_CONFIG_VALUE_0="key::$(SSH_AUTH_SOCK="$sock" ssh-add -L | head -n 1)"
       export GIT_CONFIG_VALUE_0
 
-      # HERMES_GIT_DIR is the repo's shared .git, also for worktrees.
-      # HERMES_WORKDIR is the sandbox's writable directory. The bubblewrap
-      # backend fixes it before worktree mode sets TERMINAL_CWD, so it is the
-      # parent of the worktrees Hermes creates (under --show-toplevel).
-      if paths="$(git rev-parse --path-format=absolute --show-toplevel --git-common-dir 2>/dev/null)"; then
-        { read -r root; read -r HERMES_GIT_DIR; } <<<"$paths"
-        HERMES_WORKDIR="$root/.worktrees"
-        mkdir -p "$HERMES_WORKDIR"
-      else
-        HERMES_GIT_DIR=${noRepo}
-        HERMES_WORKDIR="$PWD"
-      fi
-      export HERMES_GIT_DIR HERMES_WORKDIR
+      # The repo's shared .git, also for worktrees; used in the sandbox binds.
+      HERMES_GIT_DIR="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo ${noRepo})"
+      export HERMES_GIT_DIR
 
       exec "$@"
     '';
@@ -255,9 +249,11 @@ in
 
       terminal = {
         backend = "bubblewrap";
-        # The module defaults this to $HOME, and "." or null resolve to the
-        # package's site-packages; hermes-env sets it instead.
-        cwd = "\${HERMES_WORKDIR}";
+        # The module defaults this to $HOME, which the bubblewrap backend
+        # would make writable. "." is a placeholder: sessions run in the
+        # launch dir or worktree (needs the gateway patch above). Hermes does not
+        # expand ${VAR} here, unlike in plugin settings.
+        cwd = ".";
         env_passthrough = [
           "HERMES_GITHUB_TOKEN"
           "GIT_CONFIG_GLOBAL"

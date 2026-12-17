@@ -1,0 +1,17 @@
+--- a/gateway/session_policy.py
++++ b/gateway/session_policy.py
+@@ -564,7 +564,13 @@
+     ``/workspace``. ssh, modal and the other sandboxes resolve their own cwd."""
+     backend = str(terminal.get('TERMINAL_ENV') or 'local').strip().lower()
+     mounts = str(terminal.get('TERMINAL_DOCKER_MOUNT_CWD_TO_WORKSPACE') or '').strip().lower() in {'1', 'true', 'yes', 'on'}
+-    return backend == 'local' or (backend == 'docker' and mounts)
++    if backend == 'local' or (backend == 'docker' and mounts):
++        return True
++    # A plugin backend declaring neither is_remote nor is_container runs in host directories too
++    # (tui_gateway.session_workdir._host_cwd_is_terminal_cwd); an unknown or unloaded plugin counts as remote.
++    from terminal_backends.config import _BUILTIN_BACKENDS, _plugin_env_flag
++    return backend not in _BUILTIN_BACKENDS and not (
++        _plugin_env_flag(backend, 'is_remote', True) or _plugin_env_flag(backend, 'is_container', True))
+
+
+ def _profile_workspace_cwd(home):
