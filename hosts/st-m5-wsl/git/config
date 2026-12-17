@@ -19,6 +19,6 @@
 [gpg]
 	format = ssh
 [gpg "ssh"]
-	program = "/mnt/c/Users/omega/AppData/Local/Microsoft/WindowsApps/op-ssh-sign-wsl.exe"
+	allowedSignersFile = ~/.config/git/allowed_signers
 [commit]
 	gpgsign = true
