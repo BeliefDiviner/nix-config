@@ -5,7 +5,9 @@
       "WebFetch(domain:github.com)",
       "WebFetch(domain:nix-community.github.io)",
       "WebFetch(domain:nixos.org)",
-      "WebFetch(domain:nix.dev)"
+      "WebFetch(domain:nix.dev)",
+      "WebFetch(domain:hermes-agent.nousresearch.com)",
+      "WebFetch(domain:raw.githubusercontent.com)"
     ]
   }
 }
