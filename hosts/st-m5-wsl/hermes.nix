@@ -91,7 +91,7 @@ let
   # git applies a single rewrite (the longest match) and does not chain them.
   gitConfig = pkgs.writeText "hermes-gitconfig" ''
     [user]
-      name = BeliefDiviner
+      name = Agent
       email = 41856345+BeliefDiviner@users.noreply.github.com
     [init]
       defaultBranch = main
