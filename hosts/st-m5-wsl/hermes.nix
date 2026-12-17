@@ -245,8 +245,10 @@ in
       terminal = {
         backend = "bubblewrap";
         # The module defaults this to $HOME, which the bubblewrap backend
-        # would make writable; "." keeps it at the directory hermes runs in.
-        cwd = ".";
+        # would make writable, and "." resolves to the package's
+        # site-packages. Unset, it follows TERMINAL_CWD, which worktree
+        # mode points at the session's worktree.
+        cwd = null;
         env_passthrough = [
           "HERMES_GITHUB_TOKEN"
           "GIT_CONFIG_GLOBAL"
