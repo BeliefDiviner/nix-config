@@ -82,10 +82,19 @@ let
     echo "password=$HERMES_GITHUB_TOKEN"
   '';
 
-  # Global git config for everything Hermes runs; includes the user's own.
+  # Global git config for everything Hermes runs. The user's own config is not
+  # included: its ghp:// rewrite to SSH would compete with the HTTPS one, as
+  # git applies a single rewrite (the longest match) and does not chain them.
   gitConfig = pkgs.writeText "hermes-gitconfig" ''
-    [include]
-      path = ${config.home.homeDirectory}/.config/git/config
+    [user]
+      name = BeliefDiviner
+      email = 41856345+BeliefDiviner@users.noreply.github.com
+    [init]
+      defaultBranch = main
+    [pull]
+      rebase = true
+    [rerere]
+      enabled = true
     [gpg]
       format = ssh
     [gpg "ssh"]
@@ -96,6 +105,8 @@ let
       insteadOf = git@github.com:
       insteadOf = git@github.com-personal:
       insteadOf = ssh://git@github.com/
+      insteadOf = ghp://
+      insteadOf = ghh://
     [credential "https://github.com"]
       helper =
       helper = ${gitCredential}
