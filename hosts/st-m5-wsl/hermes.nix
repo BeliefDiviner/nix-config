@@ -102,9 +102,7 @@ let
     [commit]
       gpgsign = true
     [url "https://github.com/"]
-      insteadOf = git@github.com:
       insteadOf = git@github.com-personal:
-      insteadOf = ssh://git@github.com/
       insteadOf = ghp://
       insteadOf = ghh://
     [credential "https://github.com"]
