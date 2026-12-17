@@ -1,11 +1,11 @@
-Host github.com
-    HostName github.com
-    User git
-    PubkeyAuthentication no
-    PreferredAuthentications none
-
 Host github.com-personal
 	HostName github.com
 	User git
 	IdentitiesOnly yes
 	IdentityFile ~/.ssh/github.com-personal
+
+Host github.com
+    HostName github.com
+    User git
+    PubkeyAuthentication no
+    PreferredAuthentications none
