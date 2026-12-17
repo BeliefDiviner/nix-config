@@ -114,6 +114,17 @@
     source = ./git;
   };
   programs.git.enable = true;
+  programs.gpg = {
+    enable = true;
+    publicKeys = [
+      {
+        source = pkgs.fetchurl {
+          url = "https://github.com/web-flow.gpg";
+          hash = "sha256-bor2h/YM8/QDFRyPsbJuleb55CTKYMyPN4e9RGaj74Q=";
+        };
+      }
+    ];
+  };
 
   home.file.".config/tmux" = {
     source = ../../dotfiles/tmux;
