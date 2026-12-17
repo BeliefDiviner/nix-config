@@ -153,8 +153,19 @@ let
       GIT_CONFIG_VALUE_0="key::$(SSH_AUTH_SOCK="$sock" ssh-add -L | head -n 1)"
       export GIT_CONFIG_VALUE_0
 
-      HERMES_GIT_DIR="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo ${noRepo})"
-      export HERMES_GIT_DIR
+      # HERMES_GIT_DIR is the repo's shared .git, also for worktrees.
+      # HERMES_WORKDIR is the sandbox's writable directory. The bubblewrap
+      # backend fixes it before worktree mode sets TERMINAL_CWD, so it is the
+      # parent of the worktrees Hermes creates (under --show-toplevel).
+      if paths="$(git rev-parse --path-format=absolute --show-toplevel --git-common-dir 2>/dev/null)"; then
+        { read -r root; read -r HERMES_GIT_DIR; } <<<"$paths"
+        HERMES_WORKDIR="$root/.worktrees"
+        mkdir -p "$HERMES_WORKDIR"
+      else
+        HERMES_GIT_DIR=${noRepo}
+        HERMES_WORKDIR="$PWD"
+      fi
+      export HERMES_GIT_DIR HERMES_WORKDIR
 
       exec "$@"
     '';
@@ -244,11 +255,9 @@ in
 
       terminal = {
         backend = "bubblewrap";
-        # The module defaults this to $HOME, which the bubblewrap backend
-        # would make writable, and "." resolves to the package's
-        # site-packages. Unset, it follows TERMINAL_CWD, which worktree
-        # mode points at the session's worktree.
-        cwd = null;
+        # The module defaults this to $HOME, and "." or null resolve to the
+        # package's site-packages; hermes-env sets it instead.
+        cwd = "\${HERMES_WORKDIR}";
         env_passthrough = [
           "HERMES_GITHUB_TOKEN"
           "GIT_CONFIG_GLOBAL"
