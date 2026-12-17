@@ -101,12 +101,20 @@ let
       helper = ${gitCredential}
   '';
 
+  # Bound in place of a repo's .git when hermes starts outside a repo, so the
+  # .git binds below always have an existing source.
+  noRepo = pkgs.runCommand "hermes-no-repo" { } ''
+    mkdir -p $out/hooks
+    touch $out/config
+  '';
+
   # Loads secrets and the signing agent, then runs the command given.
   hermesEnv = pkgs.writeShellApplication {
     name = "hermes-env";
     runtimeInputs = [
       pkgs.openssh
       pkgs.coreutils
+      pkgs.git
     ];
     text = ''
       op_read() { ${opCommand} read --no-newline "$1" | tr -d '\r'; }
@@ -135,6 +143,9 @@ let
       export GIT_CONFIG_KEY_0=user.signingkey
       GIT_CONFIG_VALUE_0="key::$(SSH_AUTH_SOCK="$sock" ssh-add -L | head -n 1)"
       export GIT_CONFIG_VALUE_0
+
+      HERMES_GIT_DIR="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo ${noRepo})"
+      export HERMES_GIT_DIR
 
       exec "$@"
     '';
@@ -254,7 +265,19 @@ in
       plugins.entries = {
         bubblewrap.settings = {
           profile = "network";
-          binds = [ { src = "\${XDG_RUNTIME_DIR}/hermes-signing"; } ];
+          # Hermes expands ${VAR} in config.yaml; the plugin itself does not.
+          binds = [
+            { src = "\${XDG_RUNTIME_DIR}/hermes-signing"; }
+            # A worktree's git state lives in the repo's .git, outside the
+            # writable worktree. Hooks and config stay read-only, as they run
+            # unsandboxed on the next git command in the main checkout.
+            {
+              src = "\${HERMES_GIT_DIR}";
+              readonly = false;
+            }
+            { src = "\${HERMES_GIT_DIR}/hooks"; }
+            { src = "\${HERMES_GIT_DIR}/config"; }
+          ];
           hide = lib.optionals osConfig.machineSpecific.isWSL [
             "/mnt"
             "/run/WSL"
