@@ -259,6 +259,10 @@ in
         ];
       };
 
+      display = {
+        auto_suggest = false;
+      };
+
       # User-installed backends are opt-in; model providers load on their own.
       plugins.enabled = [ "bubblewrap" ];
 
