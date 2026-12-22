@@ -7,6 +7,7 @@
   ...
 }:
 {
+  imports = [ ./hermes.nix ];
 
   home = {
     username = osConfig.machineSpecific.userName;
@@ -16,7 +17,9 @@
   fonts.fontconfig.enable = true;
   home.packages = [
     pkgs.font-awesome
+    pkgs.claude-code
   ];
+  home.file.".claude/keybindings.json".source = ../../dotfiles/claude/keybindings.json;
 
   programs.fzf = {
     enable = true;

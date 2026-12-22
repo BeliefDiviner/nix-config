@@ -2,7 +2,11 @@
 shell = {program = "C:\\Windows\\System32\\wsl.exe", args = ["~"]}
 
 [keyboard]
-bindings = [{mods = "Control", key = "Enter", action = "ToggleFullscreen"}]
+bindings = [
+    {mods = "Alt", key = "Enter", action = "ToggleFullscreen"},
+    # Ctrl+Enter otherwise arrives as C-j, which vim-tmux-navigator takes.
+    {mods = "Control", key = "Enter", chars = "\u001b\r"},
+]
 
 [window]
 dimensions = {columns = 220, lines = 58}

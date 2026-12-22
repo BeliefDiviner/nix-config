@@ -7,7 +7,7 @@
 [push]
 	autoSetupRemote = true
 [rerere]
-	enable = true
+	enabled = true
 [url "git@github.com-personal:"]
     insteadOf = "ghp://"
 [url "https://github.com/"]

@@ -3,3 +3,9 @@ Host github.com-personal
 	User git
 	IdentitiesOnly yes
 	IdentityFile ~/.ssh/github.com-personal
+
+Host github.com
+    HostName github.com
+    User git
+    PubkeyAuthentication no
+    PreferredAuthentications none
