@@ -58,6 +58,7 @@
       deny = [
         "Bash(sudo *)"
         "Bash(wsl.exe *)"
+        "Read(//mnt/c/**)"
         "Edit(~/.claude/settings.json)"
         "Edit(~/.claude/settings.local.json)"
       ];
