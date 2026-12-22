@@ -276,7 +276,7 @@ in
       };
 
       display = {
-        auto_suggest = false;
+        vim_mode = true;
       };
 
       # User-installed backends are opt-in; model providers load on their own.
