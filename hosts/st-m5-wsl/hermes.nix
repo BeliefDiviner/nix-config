@@ -186,6 +186,7 @@ let
     "terminal"
     "web"
     "memory"
+    "session_search"
   ];
 in
 {
@@ -239,7 +240,6 @@ in
         "video_gen"
         "tts"
         "messaging"
-        "session_search"
         "computer_use"
         "kanban"
       ];
