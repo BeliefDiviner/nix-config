@@ -185,6 +185,7 @@ let
     "file"
     "terminal"
     "web"
+    "memory"
   ];
 in
 {
@@ -231,7 +232,6 @@ in
         "code_execution"
         "delegation"
         "browser"
-        "memory"
         "skills"
         "cronjob"
         "vision"
