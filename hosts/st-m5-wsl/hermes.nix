@@ -277,7 +277,7 @@ in
 
       display = {
         vim_mode = true;
-        tool_progress = "all";
+        tool_progress = "verbose";
       };
 
       # User-installed backends are opt-in; model providers load on their own.
