@@ -278,6 +278,7 @@ in
       display = {
         vim_mode = true;
         tool_progress = "verbose";
+        tool_preview_length = 0; # No truncation (also the default).
       };
 
       # User-installed backends are opt-in; model providers load on their own.
