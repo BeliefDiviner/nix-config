@@ -130,7 +130,7 @@ let
       pkgs.git
     ];
     text = ''
-      op_read() { ${opCommand} read --no-newline "$1" | tr -d '\r'; }
+      op_read() { ${opCommand} read --no-newline "$1" </dev/null | tr -d '\r'; }
 
       OPENROUTER_API_KEY="$(op_read "op://Hermes/OpenRouter/credential")"
       HERMES_GITHUB_TOKEN="$(op_read "op://Hermes/hermes-read-access/credential")"
