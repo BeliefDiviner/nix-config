@@ -18,7 +18,7 @@
       "src": "ghh://sindrets/diffview.nvim"
     },
     "fzf-lua": {
-      "rev": "988416cc782dfe28bff3f0da9b8c943b236cd86a",
+      "rev": "14d424a8b8a1deae8fa85f2c19c75a01a09b9cb8",
       "src": "ghh://ibhagwan/fzf-lua"
     },
     "gitsigns.nvim": {
@@ -34,7 +34,7 @@
       "src": "ghh://nvim-lualine/lualine.nvim"
     },
     "nvim-lspconfig": {
-      "rev": "9573948c38bfabeec353ae7dd7d3ffec4c506a6b",
+      "rev": "57a0b8f0d20062ba0f8bf821f02eec96c99461d9",
       "src": "ghh://neovim/nvim-lspconfig"
     },
     "nvim-tmux-navigation": {
@@ -47,15 +47,15 @@
       "version": "'main'"
     },
     "nvim-web-devicons": {
-      "rev": "dfbfaa967a6f7ec50789bead7ef87e336c1fa63c",
+      "rev": "1058ecdb7f3b6395dd464b02581ee0e4b1ff44d9",
       "src": "ghh://nvim-tree/nvim-web-devicons"
     },
     "render-markdown.nvim": {
-      "rev": "5adf0895310c1904e5abfaad40a2baad7fe44a07",
+      "rev": "980585a14875971b375d7736e1ac35152834fce0",
       "src": "ghh://MeanderingProgrammer/render-markdown.nvim"
     },
     "tree-sitter-manager.nvim": {
-      "rev": "dcc1be9696d668cb822b07616ace9ed265abd01d",
+      "rev": "4a9acca8f85ab3fec32f06567c15be7805dee99d",
       "src": "ghh://romus204/tree-sitter-manager.nvim"
     },
     "typst-preview.nvim": {
@@ -64,7 +64,7 @@
       "version": "1.0.0 - 2.0.0"
     },
     "vimtex": {
-      "rev": "24e229914182ff301496a3e2c4214b28c4928d3f",
+      "rev": "f82ac76e7e5c84db98f0530b2d95bfe47e71d37b",
       "src": "ghh://lervag/vimtex"
     }
   }
