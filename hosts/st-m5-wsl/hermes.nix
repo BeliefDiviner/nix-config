@@ -219,7 +219,7 @@ in
     settings = {
       model = {
         provider = "claude-subscription-directsdk-experimental";
-        default = "sonnet";
+        default = "claude-opus-5-5";
       };
 
       inherit toolsets;
