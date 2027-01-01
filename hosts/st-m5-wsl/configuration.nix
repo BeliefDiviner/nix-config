@@ -6,12 +6,19 @@
 }:
 
 {
+  imports = [ ./llama-cpp.nix ];
+
   nix.settings.experimental-features = [
     "nix-command"
     "flakes"
   ];
 
-  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [ "claude-code" ];
+  nixpkgs.config = {
+    allowUnfreePredicate =
+      pkg:
+      builtins.elem (lib.getName pkg) [ "claude-code" ] || pkgs._cuda.lib.allowUnfreeCudaPredicate pkg;
+    cudaCapabilities = [ "12.0" ];
+  };
 
   networking.hostName = config.machineSpecific.hostName;
 
