@@ -22,18 +22,15 @@ let
       # Provider plugins from the read-only Nix store fail to stage (EACCES).
       # https://github.com/NousResearch/hermes-agent/issues/158800
       # https://github.com/NousResearch/hermes-agent/pull/160409
-      (hermesPkgs.fetchpatch {
-        url = "https://github.com/NousResearch/hermes-agent/commit/f86f44f16b03a81e01cdc20ff236cc78ceb53fc0.patch";
-        hash = "sha256-JSAwvLSOw94YQpxlZ9RNP0VRN6OqNjcNExtIsI8awIs=";
-        excludes = [ "tests/*" ];
-      })
+      # Rebased onto v1.1.3 from f86f44f16b03a81e01cdc20ff236cc78ceb53fc0.
+      ./patches/hermes-provider-snapshot-writable.patch
       # The gateway hands a session the client's launch dir or worktree only
       # for the local and docker backends, so the bubblewrap backend fell back
       # to the gateway's own cwd (the package's site-packages).
       ./patches/hermes-host-plugin-cwd.patch
     ];
   };
-  # Mirrors `minimal` and `full` in nix/packages.nix of the pinned tag.
+  # Mirrors `minimal` in nix/packages.nix of the pinned tag.
   hermesPackage = hermesPkgs.callPackage "${hermesSrc}/nix/hermes-agent.nix" {
     inherit (inputs.hermes-agent.inputs) uv2nix pyproject-nix pyproject-build-systems;
     pmPackages = lib.filterAttrs (_: lib.isDerivation) (
@@ -42,26 +39,7 @@ let
     inherit (inputs.hermes-agent) rev lastModified;
     # Nix builds otherwise report 0.0.0, which plugins reject; must match
     # the tag in flake.nix. https://github.com/NousResearch/hermes-agent/issues/144616
-    version = "1.0.2";
-    defaultDependencyGroups = [
-      "anthropic"
-      "azure-identity"
-      "bedrock"
-      "daytona"
-      "edge-tts"
-      "exa"
-      "fal"
-      "feishu"
-      "firecrawl"
-      "messaging"
-      "modal"
-      "parallel-web"
-      "tts-premium"
-      "vercel"
-      "voice"
-      "matrix"
-      "matrix-e2ee"
-    ];
+    version = "1.1.3";
   };
 
   # Official plugins are subdirectories of one repo; extraPlugins expects
