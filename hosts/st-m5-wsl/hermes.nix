@@ -185,6 +185,8 @@ let
     "file"
     "terminal"
     "web"
+    "memory"
+    "session_search"
   ];
 in
 {
@@ -219,7 +221,7 @@ in
     settings = {
       model = {
         provider = "claude-subscription-directsdk-experimental";
-        default = "sonnet";
+        default = "claude-opus-5-5";
       };
 
       inherit toolsets;
@@ -231,7 +233,6 @@ in
         "code_execution"
         "delegation"
         "browser"
-        "memory"
         "skills"
         "cronjob"
         "vision"
@@ -239,7 +240,6 @@ in
         "video_gen"
         "tts"
         "messaging"
-        "session_search"
         "computer_use"
         "kanban"
       ];
@@ -277,6 +277,8 @@ in
 
       display = {
         vim_mode = true;
+        tool_progress = "verbose";
+        tool_preview_length = 0; # No truncation (also the default).
       };
 
       # User-installed backends are opt-in; model providers load on their own.
